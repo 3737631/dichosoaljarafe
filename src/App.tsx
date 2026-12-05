@@ -4,6 +4,7 @@ import { motion, useScroll, useTransform } from "motion/react";
 import "./App.css";
 import { supabase, type SlotRow, type Zone } from "./supabase";
 import { disponibilidad, SALON_POR_SERVICIO, TERRAZA_POR_HORA } from "./availability";
+import { avisoCierreExcepcional, etiquetaCierre, horarioDelDia } from "./horarios";
 import ScrollMantelSection from "./components/ScrollMantelSection";
 
 /* ── Data ──────────────────────────────────────── */
@@ -757,18 +758,7 @@ function Reservation() {
     setDone({ date, time, name, phone, persons, note, zone });
   };
 
-  const getTimesForDate = (d: string) => {
-    if (!d) return [];
-    const day = new Date(d + "T12:00:00").getDay();
-    if (day === 2) return [];
-    if (day === 0) return [{ group: "Mediodía", slots: ["13:00", "13:30", "14:00", "14:30", "15:00", "15:30"] }];
-    if (day >= 3 && day <= 6)
-      return [
-        { group: "Mañana", slots: ["12:00", "12:30", "13:00", "13:30", "14:00"] },
-        { group: "Noche", slots: ["20:00", "20:30", "21:00", "21:30", "22:00"] },
-      ];
-    return [];
-  };
+  const getTimesForDate = horarioDelDia;
   const times = getTimesForDate(date);
   const dayName = date ? ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"][new Date(date + "T12:00:00").getDay()] : "";
   const selectedPhoneOnly = !!time && isPhoneOnly(time);
@@ -869,7 +859,7 @@ function Reservation() {
                 </option>
                 {times.length === 0 && date ? (
                   <option disabled>
-                    {dayName === "Martes" ? "Martes cerrado" : "Cerrado — No hay servicio este día"}
+                    {etiquetaCierre(date)}
                   </option>
                 ) : (
                   times.map((g) => (
@@ -1001,9 +991,10 @@ function Reservation() {
               )}
             </p>
           )}
-          {date && times.length === 0 && dayName === "Martes" && (
+          {date && times.length === 0 && (avisoCierreExcepcional(date) || dayName === "Martes") && (
             <p className="form-msg" style={{ marginTop: "1rem", textAlign: "center" }}>
-              Los martes estamos cerrados. Abrimos de miércoles a sábado (comida y cena) y el domingo a mediodía.
+              {avisoCierreExcepcional(date) ??
+                "Los martes estamos cerrados. Abrimos de miércoles a sábado (comida y cena) y el domingo a mediodía."}
             </p>
           )}
           <p
